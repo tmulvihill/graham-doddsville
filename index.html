@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Graham-and-Doddsville</title>
+<meta name="description" content="How Ben Graham's value investing spread from one Columbia classroom to Buffett, Munger and a thousand nodes. An interactive lineage map.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Graham-and-Doddsville now runs without a center">
+<meta property="og:description" content="How Ben Graham's value investing spread from one Columbia classroom to Buffett, Munger and a thousand nodes. An interactive lineage map.">
+<meta property="og:url" content="https://graham-doddsville.vercel.app/">
+<meta property="og:image" content="https://graham-doddsville.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Graham-and-Doddsville now runs without a center">
+<meta name="twitter:description" content="How Ben Graham's value investing spread from one Columbia classroom to Buffett, Munger and a thousand nodes. An interactive lineage map.">
+<meta name="twitter:image" content="https://graham-doddsville.vercel.app/og.jpg">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital@0;1&display=swap">
+<style>
+/* Layout: an engraved stock-certificate rosette at the center of a radial lineage network, a ledger panel beside it, then a commit log of how each fork changed the code */
+:root{
+  --paper:#edf1ec;
+  --paper-2:#e1e8e2;
+  --ink:#14302a;
+  --ink-soft:#53685f;
+  --rule:#c2cec6;
+  --copper:#a4501c;
+  --add:#2c6a4c;
+  --del:#a33a2a;
+  --f-display:"Libre Caslon Display","Libre Caslon Text",Georgia,"Times New Roman",serif;
+  --f-italic:"Libre Caslon Text",Georgia,"Times New Roman",serif;
+  --f-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0e1714; --paper-2:#15211d; --ink:#dbe6df; --ink-soft:#8ea39a; --rule:#27382f;
+    --copper:#e2894b; --add:#7cc79b; --del:#e9806e; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0e1714; --paper-2:#15211d; --ink:#dbe6df; --ink-soft:#8ea39a; --rule:#27382f;
+  --copper:#e2894b; --add:#7cc79b; --del:#e9806e; color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:var(--f-body); font-size:16px; line-height:1.55;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+a{color:inherit; text-decoration-color:var(--copper); text-underline-offset:3px}
+a:hover{color:var(--copper)}
+a:focus-visible, button:focus-visible{outline:2px solid var(--copper); outline-offset:3px}
+.wrap{max-width:1240px; margin:0 auto; padding-block:48px 72px; display:grid; gap:80px}
+
+.eyebrow{font-family:var(--f-mono); font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--copper); margin:0}
+.kicker{font-family:var(--f-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft); margin:0}
+
+/* Hero */
+.hero{display:grid; gap:28px}
+h1{
+  font-family:var(--f-display); font-weight:400; margin:0;
+  font-size:clamp(46px, 8.4vw, 112px); line-height:.92; letter-spacing:-.015em; text-wrap:balance;
+}
+h1 em{display:block; font-family:var(--f-italic); font-style:italic; font-size:.56em; line-height:1.1; color:var(--copper); letter-spacing:0; margin-top:.18em}
+.hero-row{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:48px; align-items:start}
+.lede{margin:0; max-width:60ch; font-size:clamp(17px,1.55vw,19px); color:var(--ink-soft)}
+.lede strong{color:var(--ink); font-weight:600}
+.stats{display:grid; grid-template-columns:1fr 1fr; gap:22px 28px; margin:0; border-top:1px solid var(--rule); padding-top:18px}
+.stats div{display:grid; gap:2px}
+.stats dt{font-family:var(--f-display); font-size:clamp(32px,3.4vw,42px); line-height:1; font-variant-numeric:tabular-nums}
+.stats dd{margin:0; font-size:13.5px; color:var(--ink-soft); line-height:1.4}
+.stats dd a{font-family:var(--f-mono); font-size:11px; white-space:nowrap}
+
+/* Network */
+.net{display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:40px; align-items:start}
+.graph-col{display:grid; gap:18px}
+.graph{position:relative; width:100%; max-width:900px; aspect-ratio:1/1; margin:0 auto}
+.graph canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+#nodes{position:absolute; inset:0}
+.node{
+  position:absolute; transform:translate(-50%,-50%);
+  background:none; border:0; padding:6px; margin:0; cursor:pointer; color:var(--ink); font:inherit;
+  border-radius:50%; transition:opacity .25s ease;
+}
+.node .dot{display:block; width:10px; height:10px; border-radius:50%; background:var(--ink); box-shadow:0 0 0 3px var(--paper); transition:transform .2s ease}
+.node:hover .dot{transform:scale(1.25)}
+.node .lbl{
+  position:absolute; top:100%; left:50%; transform:translateX(-50%); margin-top:-1px;
+  white-space:nowrap; font-size:11.5px; font-weight:500; line-height:1.2; padding:1px 4px; border-radius:3px;
+  background:color-mix(in srgb, var(--paper) 82%, transparent); pointer-events:none;
+}
+.node.g1 .dot{width:13px; height:13px}
+.node.g1 .lbl{font-size:13px; font-weight:600}
+.node.star .dot{width:20px; height:20px; background:var(--copper)}
+.node.star .lbl{font-size:14px}
+.node.g0{padding:0}
+.node.g0 .dot{width:46px; height:46px; background:transparent; box-shadow:none}
+.node.g0 .lbl{font-family:var(--f-italic); font-style:italic; font-size:14px; font-weight:400; margin-top:4px}
+.node.k-inst .dot{width:10px; height:10px; border-radius:1px; transform:rotate(45deg); background:var(--paper); border:1.5px solid var(--ink)}
+.node.k-inst:hover .dot{transform:rotate(45deg) scale(1.25)}
+.node.k-inst .lbl{font-family:var(--f-mono); font-size:10px; font-weight:400; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft)}
+.node.k-merge .dot{background:var(--paper); border:1.5px dashed var(--ink); width:13px; height:13px}
+.node.dim{opacity:.28}
+.node.sel .dot{box-shadow:0 0 0 3px var(--paper), 0 0 0 5px var(--copper)}
+.node.g0.sel .dot{box-shadow:none}
+.node.sel .lbl{color:var(--copper)}
+
+.legend{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:10px 22px; font-size:13px; color:var(--ink-soft); justify-content:center}
+.legend li{display:flex; align-items:center; gap:8px}
+.legend svg{flex:none; overflow:visible}
+
+.panel{position:sticky; top:calc(env(safe-area-inset-top, 0px) + 24px); border-top:2px solid var(--ink); padding-top:16px; display:grid; gap:16px}
+.panel h2{font-family:var(--f-display); font-weight:400; font-size:38px; line-height:1; margin:4px 0 0; text-wrap:balance}
+.panel .meta{display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; font-family:var(--f-mono); font-size:12px; color:var(--ink-soft)}
+.chip{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--copper); border:1px solid var(--copper); border-radius:999px; padding:2px 9px}
+.panel dl{margin:0; display:grid; gap:14px}
+.panel dt{font-family:var(--f-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:3px}
+.panel dd{margin:0; font-size:15px; line-height:1.5}
+.reach{display:grid; gap:6px; border-top:1px solid var(--rule); padding-top:14px}
+.reach p{margin:0; font-size:13.5px; color:var(--ink-soft)}
+.reach strong{color:var(--ink); font-variant-numeric:tabular-nums}
+.bar{height:6px; background:var(--paper-2); border-radius:3px; overflow:hidden}
+.bar i{display:block; height:100%; background:var(--copper); width:0; transition:width .5s ease}
+.panel .src{font-family:var(--f-mono); font-size:11.5px}
+.hint{font-size:13px; color:var(--ink-soft); margin:0}
+
+/* Commit log */
+.sec-head{display:grid; gap:12px; max-width:62ch}
+.sec-head h2{font-family:var(--f-display); font-weight:400; font-size:clamp(36px,5vw,60px); line-height:1; margin:0; text-wrap:balance}
+.sec-head p{margin:0; color:var(--ink-soft)}
+.log{display:grid; gap:32px}
+.commits{list-style:none; margin:0; padding:0; display:grid; border-top:1px solid var(--rule)}
+.commit{display:grid; grid-template-columns:110px minmax(0,1fr) minmax(0,1.1fr); gap:24px; padding:20px 0; border-bottom:1px solid var(--rule); align-items:start}
+.commit .yr{font-family:var(--f-mono); font-size:14px; color:var(--copper); font-variant-numeric:tabular-nums; padding-top:3px}
+.commit h3{margin:0; font-size:17px; font-weight:600; line-height:1.35}
+.commit h3 span{display:block; font-weight:400; color:var(--ink-soft); font-size:15px; margin-top:2px}
+.diff{margin:0; font-family:var(--f-mono); font-size:12.5px; line-height:1.7; background:var(--paper-2); border-radius:4px; padding:10px 14px; overflow-x:auto; white-space:pre}
+.diff .a{color:var(--add)}
+.diff .d{color:var(--del)}
+.commit.final .yr, .commit.final h3{color:var(--copper)}
+
+/* Ending */
+.end{display:grid; gap:36px}
+.deaths{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:28px; margin:0; padding:0; list-style:none}
+.deaths li{display:grid; gap:8px; border-top:2px solid var(--ink); padding-top:14px}
+.deaths .y{font-family:var(--f-display); font-size:48px; line-height:1; font-variant-numeric:tabular-nums}
+.deaths .who{font-family:var(--f-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--copper)}
+.deaths p{margin:0; color:var(--ink-soft); font-size:15px}
+.deaths li:last-child{border-top-color:var(--copper)}
+
+.sources{border-top:1px solid var(--rule); padding-top:20px; display:grid; gap:10px; font-size:13px; color:var(--ink-soft)}
+.sources ul{margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:6px 18px}
+.sources p{margin:0; max-width:80ch}
+
+@media (max-width: 1000px){
+  .net{grid-template-columns:1fr}
+  .panel{position:static}
+  .hero-row{grid-template-columns:1fr; gap:32px}
+}
+@media (max-width: 760px){
+  .commit{grid-template-columns:1fr; gap:10px}
+  .deaths{grid-template-columns:1fr}
+}
+@media (max-width: 640px){
+  .node.g2 .lbl, .node.g3 .lbl{display:none}
+  .node.g2.sel .lbl, .node.g3.sel .lbl{display:block}
+  .node.g1 .lbl{font-size:11px}
+  .node.g0 .dot{width:40px; height:40px}
+  .node .dot{width:8px; height:8px}
+  .node.star .dot{width:14px; height:14px}
+  .stats{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important}
+}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">Warren E. Buffett · 1930–2026</p>
+    <h1>Graham-and-Doddsville<em>now runs without a center.</em></h1>
+    <div class="hero-row">
+      <p class="lede">In 1984 Buffett gave the village its name: a cluster of investors who kept beating the market and all traced back to one Columbia professor, <strong>Benjamin Graham</strong>. Buffett grew up there and then spent sixty years publishing its source code for free. He's gone at 96. The method isn't stored in any one person anymore. It lives in every node that copied it, and those nodes keep forking.</p>
+      <dl class="stats">
+        <div><dt>1934</dt><dd>Genesis block: <i>Security Analysis</i>, Graham &amp; Dodd. <a href="https://en.wikipedia.org/wiki/Security_Analysis_(book)" target="_blank" rel="noopener">source ↗</a></dd></div>
+        <div><dt>9</dt><dd>Market-beating records from one village in Buffett's 1984 essay. <a href="https://en.wikipedia.org/wiki/The_Superinvestors_of_Graham-and-Doddsville" target="_blank" rel="noopener">source ↗</a></dd></div>
+        <div><dt>~40,000</dt><dd>People in Omaha each year for the Berkshire annual meeting. <a href="https://en.wikipedia.org/wiki/Berkshire_Hathaway" target="_blank" rel="noopener">source ↗</a></dd></div>
+        <div><dt>$53M</dt><dd>Paid across 21 charity-lunch auctions for time with Buffett, 2000–2022. <a href="https://en.wikipedia.org/wiki/Warren_Buffett#Philanthropy" target="_blank" rel="noopener">source ↗</a></dd></div>
+      </dl>
+    </div>
+  </header>
+
+  <section class="net" aria-label="Lineage network">
+    <div class="graph-col">
+      <div class="graph" id="graph">
+        <canvas id="cv" aria-hidden="true"></canvas>
+        <div id="nodes"></div>
+      </div>
+      <ul class="legend">
+        <li><svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="1.4"/></svg>Learned in person</li>
+        <li><svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 4"/></svg>Learned from the texts</li>
+        <li><svg width="12" height="12"><rect x="2" y="2" width="8" height="8" transform="rotate(45 6 6)" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Institution or community</li>
+        <li><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/></svg>Merged-in branch</li>
+        <li><svg width="22" height="10"><circle cx="3" cy="5" r="1.3" fill="currentColor"/><circle cx="10" cy="3" r="1.3" fill="currentColor"/><circle cx="17" cy="6" r="1.3" fill="currentColor"/></svg>1,000 dots: the thousand pieces (illustrative)</li>
+      </ul>
+    </div>
+
+    <aside class="panel" id="panel" aria-live="polite">
+      <p class="hint">Tap any node. Its route back to Graham and everything downstream of it light up.</p>
+      <div>
+        <p class="kicker" id="p-gen"></p>
+        <h2 id="p-name"></h2>
+      </div>
+      <div class="meta"><span class="chip" id="p-role"></span><span id="p-years"></span></div>
+      <dl>
+        <div><dt>How it reached them</dt><dd id="p-via"></dd></div>
+        <div><dt>What they forked</dt><dd id="p-fork"></dd></div>
+        <div><dt>One detail</dt><dd id="p-fact"></dd></div>
+      </dl>
+      <div class="reach">
+        <p>Downstream on this map: <strong id="p-named"></strong> named nodes and <strong id="p-dots"></strong> of 1,000 dots.</p>
+        <div class="bar"><i id="p-bar"></i></div>
+      </div>
+      <a class="src" id="p-src" href="#" target="_blank" rel="noopener">Source ↗</a>
+    </aside>
+  </section>
+
+  <section class="log" aria-labelledby="log-h">
+    <div class="sec-head">
+      <p class="eyebrow">git log --graph value-investing</p>
+      <h2 id="log-h">Every fork changed the code</h2>
+      <p>Nobody on the map copied Graham exactly. Each one kept the core (price versus value, a margin of safety) and patched something on top. That's why it survived its authors.</p>
+    </div>
+    <ol class="commits">
+      <li class="commit">
+        <span class="yr">1934 / 49</span>
+        <h3>Graham &amp; Dodd<span>Initial commit: <i>Security Analysis</i>, then <i>The Intelligent Investor</i></span></h3>
+<pre class="diff"><span class="a">+ intrinsic value, estimated from the numbers</span>
+<span class="a">+ margin of safety: buy well below it</span>
+<span class="a">+ Mr. Market: prices are offers, not verdicts</span></pre>
+      </li>
+      <li class="commit">
+        <span class="yr">1958</span>
+        <h3>Philip Fisher<span>A separate repo: <i>Common Stocks and Uncommon Profits</i></span></h3>
+<pre class="diff"><span class="a">+ judge the management, not just the balance sheet</span>
+<span class="a">+ scuttlebutt: ask customers, rivals, suppliers</span></pre>
+      </li>
+      <li class="commit">
+        <span class="yr">1972</span>
+        <h3>Buffett &amp; Munger<span>Merge Fisher into Graham. See's Candies bought at about 3× book.</span></h3>
+<pre class="diff"><span class="d">- any stock cheap enough is a buy ("cigar butts")</span>
+<span class="a">+ a wonderful business at a fair price</span>
+<span class="a">+ insurance float as permanent capital</span>
+<span class="a">+ hold forever; publish a letter every year</span></pre>
+      </li>
+      <li class="commit">
+        <span class="yr">1984</span>
+        <h3>Buffett<span>Docs: "The Superinvestors of Graham-and-Doddsville"</span></h3>
+<pre class="diff"><span class="a">+ proof the method transmits: same village,</span>
+<span class="a">  different portfolios, all beat the index</span></pre>
+      </li>
+      <li class="commit">
+        <span class="yr">1991</span>
+        <h3>Seth Klarman<span><i>Margin of Safety</i>; Baupost since 1982</span></h3>
+<pre class="diff"><span class="a">+ cash is a position: wait rather than buy "fine"</span></pre>
+      </li>
+      <li class="commit">
+        <span class="yr">1997</span>
+        <h3>Li Lu<span>Himalaya Capital, backed and mentored by Munger</span></h3>
+<pre class="diff"><span class="a">+ Chinese-language branch of the philosophy</span>
+<span class="a">+ brings BYD to Munger (Berkshire buys in 2008)</span></pre>
+      </li>
+      <li class="commit">
+        <span class="yr">1999</span>
+        <h3>Mohnish Pabrai<span>Pabrai Funds; <i>The Dhandho Investor</i> in 2007</span></h3>
+<pre class="diff"><span class="a">+ cloning as a stated strategy</span>
+<span class="a">+ Buffett's 1950s fee deal: 0% fee, 25% over 6%</span></pre>
+      </li>
+      <li class="commit">
+        <span class="yr">2004</span>
+        <h3>Bill Ackman<span>Pershing Square, learned from the letters</span></h3>
+<pre class="diff"><span class="a">+ activism: if the value isn't showing, push for it</span>
+<span class="a">+ a handful of concentrated, quality positions</span></pre>
+      </li>
+      <li class="commit">
+        <span class="yr">2005</span>
+        <h3>Joel Greenblatt<span><i>The Little Book That Beats the Market</i></span></h3>
+<pre class="diff"><span class="a">+ Magic Formula: Graham's cheapness × Buffett's</span>
+<span class="a">  quality, as one ranked screen anyone can run</span></pre>
+      </li>
+      <li class="commit">
+        <span class="yr">2026</span>
+        <h3>Greg Abel<span>Berkshire CEO from January 1</span></h3>
+<pre class="diff"><span class="a">+ the machine, run without its author as CEO</span></pre>
+      </li>
+      <li class="commit final">
+        <span class="yr">2026</span>
+        <h3>Warren Buffett, 1930–2026<span>The author leaves. Every file stays.</span></h3>
+<pre class="diff"><span class="d">- maintainer: warren_buffett</span>
+<span class="a">+ 60 years of letters, public</span>
+<span class="a">+ forks on four continents, still committing</span></pre>
+      </li>
+    </ol>
+  </section>
+
+  <section class="end" aria-labelledby="end-h">
+    <div class="sec-head">
+      <p class="eyebrow">Fault tolerance</p>
+      <h2 id="end-h">No single point of failure</h2>
+      <p>Three of the network's biggest nodes have now gone offline. Each time, the network was already larger than the person.</p>
+    </div>
+    <ul class="deaths">
+      <li><span class="who">Benjamin Graham</span><span class="y">1976</span><p>Buffett is 46 and already running Berkshire. Schloss, Kahn, Ruane and Tweedy, Browne are all compounding on their own.</p></li>
+      <li><span class="who">Charlie Munger, at 99</span><span class="y">2023</span><p>Li Lu has run Himalaya for 26 years. Pabrai and Spier have been cloning in public for two decades. Munger's lectures live on in every other investor's notes.</p></li>
+      <li><span class="who">Warren Buffett, at 96</span><span class="y">2026</span><p>Abel is already CEO. Sixty years of letters are free to read. And somewhere a 19-year-old is opening <i>The Intelligent Investor</i> for the first time, the way he did.</p></li>
+    </ul>
+  </section>
+
+  <footer class="sources">
+    <p>The lineage is simplified. Munger never studied under Graham; he joined through Buffett. Li Lu, Pabrai and Ackman learned from Buffett and Munger, two hops from Graham. The 1,000 dots stand in for an uncountable number of students, readers and fund managers.</p>
+    <ul>
+      <li><a href="https://en.wikipedia.org/wiki/The_Superinvestors_of_Graham-and-Doddsville" target="_blank" rel="noopener">Superinvestors essay</a></li>
+      <li><a href="https://www.berkshirehathaway.com/letters/letters.html" target="_blank" rel="noopener">Berkshire letters</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/Benjamin_Graham" target="_blank" rel="noopener">Graham</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/Charlie_Munger" target="_blank" rel="noopener">Munger</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/Li_Lu" target="_blank" rel="noopener">Li Lu</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/Mohnish_Pabrai" target="_blank" rel="noopener">Pabrai</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/Duan_Yongping" target="_blank" rel="noopener">Duan Yongping</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/Seth_Klarman" target="_blank" rel="noopener">Klarman</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/Joel_Greenblatt" target="_blank" rel="noopener">Greenblatt</a></li>
+      <li><a href="https://en.wikipedia.org/wiki/Bill_Ackman" target="_blank" rel="noopener">Ackman</a></li>
+    </ul>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const W = (s) => "https://en.wikipedia.org/wiki/" + s;
+  const GEN = ["Gen 0 · the source", "Gen 1 · taught by Graham", "Gen 2 · learned from Gen 1", "Gen 3 · institutions & communities"];
+
+  // a = angle in degrees (0 = right, -90 = top), r = radius as a fraction of the map radius
+  const NODES = [
+    {id:"graham", label:"Graham & Dodd", name:"Benjamin Graham", g:0, a:-90, r:0, k:"person", years:"1894–1976", role:"Genesis",
+     via:"Wall Street from 1914, then the 1929–32 crash, which nearly wiped him out. He built a method so that couldn't happen again and taught it at Columbia from 1928.",
+     fork:"Wrote the source code: Security Analysis (1934, with David Dodd) and The Intelligent Investor (1949). Intrinsic value, margin of safety, Mr. Market.",
+     fact:"Every line on this map runs back to him except one merged-in branch.", src:W("Benjamin_Graham")},
+    {id:"buffett", label:"Buffett", name:"Warren Buffett", g:1, a:-60, r:.27, k:"person", star:true, years:"1930–2026", role:"Student → broadcaster",
+     via:"Read The Intelligent Investor at 19, went to Columbia to take Graham's class (MS 1951), then worked for him at Graham-Newman, 1954–56.",
+     fork:"Moved from cheap 'cigar butts' to wonderful businesses at fair prices, held forever and funded by insurance float.",
+     fact:"Wrote a free shareholder letter every year for about six decades. That's how most of this network learned.", src:W("Warren_Buffett")},
+    {id:"munger", label:"Munger", name:"Charlie Munger", g:1, a:10, r:.27, k:"person", years:"1924–2023", role:"Partner, not a Graham student",
+     via:"Omaha-born lawyer who met Buffett at a dinner in 1959. Berkshire vice chairman from 1978 until his death.",
+     fork:"Pushed Buffett toward quality over cheapness. Added a latticework of mental models and the habit of inversion.",
+     fact:"Mentored Li Lu, invested in his fund, and trusted him with part of the Munger family's money.", src:W("Charlie_Munger")},
+    {id:"fisher", label:"Fisher", name:"Philip Fisher", g:1, a:-25, r:.38, k:"merge", years:"1907–2004", role:"Merged-in branch",
+     via:"Not from Graham at all. A separate codebase: Common Stocks and Uncommon Profits (1958).",
+     fork:"Growth, management quality, and 'scuttlebutt' research from customers and competitors.",
+     fact:"Buffett once put his own mix at roughly 85% Graham, 15% Fisher. The dashed lines show the merge.", src:W("Philip_Arthur_Fisher")},
+    {id:"schloss", label:"Schloss", name:"Walter Schloss", g:1, a:92, r:.27, k:"person", years:"1916–2012", role:"Graham-Newman employee",
+     via:"Took Graham's classes and then worked for him at Graham-Newman.",
+     fork:"Stayed closest to the original: wide baskets of statistically cheap stocks, almost no research overhead.",
+     fact:"Ran his own partnership from 1955 to 2002, and was one of the records in Buffett's 1984 essay.", src:W("Walter_Schloss")},
+    {id:"kahn", label:"Kahn", name:"Irving Kahn", g:1, a:132, r:.27, k:"person", years:"1905–2015", role:"Graham's teaching assistant",
+     via:"Assisted Graham's Columbia course and worked with him for decades.",
+     fork:"Pure Graham discipline, applied for eight decades. Co-founded Kahn Brothers in 1978.",
+     fact:"Still going to the office past 100. Died at 109.", src:W("Irving_Kahn")},
+    {id:"ruane", label:"Ruane", name:"Bill Ruane", g:1, a:172, r:.27, k:"person", years:"1925–2005", role:"Graham's Columbia seminar",
+     via:"Took Graham's Columbia seminar, where he met Buffett.",
+     fork:"The concentrated, long-hold mutual fund version of the idea.",
+     fact:"When Buffett closed his partnership in 1969 he sent his investors to Ruane. Sequoia Fund opened in 1970.", src:W("Bill_Ruane")},
+    {id:"knapp", label:"Tweedy, Browne", name:"Tweedy, Browne", g:1, a:212, r:.27, k:"person", years:"Firm since 1920", role:"Graham-trained partners",
+     via:"Tom Knapp studied under Graham and worked at Graham-Newman before joining the firm.",
+     fork:"Turned hunting for stocks below liquidation value into a firm-wide process.",
+     fact:"Another of the track records in Buffett's 1984 essay.", src:W("Tweedy,_Browne")},
+
+    {id:"combs", label:"Combs", name:"Todd Combs", g:2, a:-165, r:.48, k:"person", years:"Berkshire from 2010", role:"Picked by Buffett",
+     via:"Hired by Buffett in 2010 to run part of Berkshire's stock portfolio.",
+     fork:"Proved the method could be delegated inside Berkshire.",
+     fact:"Also ran GEICO as CEO from 2020.", src:W("Todd_Combs")},
+    {id:"weschler", label:"Weschler", name:"Ted Weschler", g:2, a:-149, r:.57, k:"person", years:"Berkshire from 2012", role:"Picked by Buffett",
+     via:"Won Buffett's charity lunch auction in 2010 and 2011, then got hired.",
+     fork:"Same delegation test as Combs, with a second portfolio.",
+     fact:"Paid about $2.6M each time, all of it to GLIDE in San Francisco.", src:W("Ted_Weschler")},
+    {id:"abel", label:"Abel", name:"Greg Abel", g:2, a:-133, r:.48, k:"person", years:"CEO from 2026", role:"Operating heir",
+     via:"Ran Berkshire Hathaway Energy and then all the non-insurance businesses.",
+     fork:"Runs the machine without its author. The test of whether the culture is portable.",
+     fact:"Took over as CEO on January 1, 2026, with Buffett staying on as chairman.", src:W("Greg_Abel")},
+    {id:"simpson", label:"Simpson", name:"Lou Simpson", g:2, a:-117, r:.57, k:"person", years:"1936–2022", role:"GEICO's investor",
+     via:"Buffett hired him to run GEICO's investment portfolio in 1979.",
+     fork:"A small, concentrated book of quality compounders, inside an insurer.",
+     fact:"Ran GEICO's portfolio until 2010; Buffett once named him a possible successor.", src:W("Lou_Simpson")},
+    {id:"ackman", label:"Ackman", name:"Bill Ackman", g:2, a:-101, r:.48, k:"person", years:"b. 1966", role:"Learned from the letters",
+     via:"Never in Graham's or Buffett's classroom. Learned from Berkshire's letters.",
+     fork:"Concentrated stakes in quality businesses, plus activism: if the value isn't showing up, push management.",
+     fact:"Founded Pershing Square in 2004 and has said he wants to build a modern Berkshire.", src:W("Bill_Ackman")},
+    {id:"gayner", label:"Gayner", name:"Tom Gayner", g:2, a:-85, r:.57, k:"person", years:"Markel", role:"Copied the structure",
+     via:"Studied Berkshire's model from the outside for decades.",
+     fork:"Rebuilt the whole architecture at Markel: insurance float, public stocks and wholly owned businesses.",
+     fact:"Markel is widely called a 'baby Berkshire'.", src:W("Markel_Group")},
+    {id:"watsa", label:"Watsa", name:"Prem Watsa", g:2, a:-69, r:.48, k:"person", years:"b. 1950", role:"Born in Hyderabad",
+     via:"Read Graham and followed Buffett, then founded Fairfax Financial in Toronto in 1985.",
+     fork:"The insurance-float model in Canada, plus large macro hedges that Buffett avoided.",
+     fact:"Often called Canada's Warren Buffett.", src:W("Prem_Watsa")},
+    {id:"sleep", label:"Sleep", name:"Nick Sleep", g:2, a:-53, r:.57, k:"person", years:"Nomad, 2001–14", role:"Learned from the letters",
+     via:"Learned from Buffett's letters, with partner Qais Zakaria.",
+     fork:"'Scale economies shared': back companies that pass their savings on to customers, like Costco and Amazon.",
+     fact:"Nomad's own letters became a cult text. A fork that got forked.", src:W("Nick_Sleep")},
+    {id:"lilu", label:"Li Lu", name:"Li Lu", g:2, a:-30, r:.52, k:"person", years:"b. 1966", role:"Munger's protégé",
+     via:"Born in China, came to the US in 1989 and studied at Columbia, where he heard Buffett lecture in 1993. Munger became his backer and mentor.",
+     fork:"Translated value investing for China, and writes about it in Chinese.",
+     fact:"Founded Himalaya Capital in 1997. Introduced Munger to BYD; Berkshire bought in 2008.", src:W("Li_Lu")},
+    {id:"duan", label:"Duan", name:"Duan Yongping", g:2, a:-14, r:.6, k:"person", years:"b. 1961", role:"Founder who bought lunch",
+     via:"Paid $620,100 for Buffett's 2006 charity lunch.",
+     fork:"A founder's version: very few holdings, held for years (Apple, Moutai).",
+     fact:"Early backer of OPPO and vivo, with a huge following among Chinese retail investors.", src:W("Duan_Yongping")},
+    {id:"pabrai", label:"Pabrai", name:"Mohnish Pabrai", g:2, a:4, r:.48, k:"person", years:"b. 1964", role:"Self-declared cloner",
+     via:"Indian-born engineer who found Buffett through his books after selling his IT company.",
+     fork:"Made 'cloning' the strategy, and copied Buffett's 1950s partnership terms: no management fee, 25% of gains above 6%.",
+     fact:"Paid $650,100 with Guy Spier for a 2008 lunch with Buffett. Wrote The Dhandho Investor (2007).", src:W("Mohnish_Pabrai")},
+    {id:"spier", label:"Spier", name:"Guy Spier", g:2, a:20, r:.57, k:"person", years:"Aquamarine Fund", role:"Learned from the letters",
+     via:"Learned from Buffett's writing and from his friend Pabrai.",
+     fork:"Wrote the method down as a personal-change story: The Education of a Value Investor (2014).",
+     fact:"Co-bid on the 2008 charity lunch with Pabrai.", src:W("Guy_Spier")},
+    {id:"klarman", label:"Klarman", name:"Seth Klarman", g:2, a:118, r:.52, k:"person", years:"b. 1957", role:"Graham's line, not Buffett's",
+     via:"Apprenticed under Max Heine and Michael Price at Mutual Shares, a Graham-style shop.",
+     fork:"Graham's caution as an institution: hold large cash rather than buy something merely fine.",
+     fact:"Margin of Safety (1991) went out of print; used copies sell for well over $1,000.", src:W("Seth_Klarman")},
+    {id:"greenblatt", label:"Greenblatt", name:"Joel Greenblatt", g:2, a:152, r:.54, k:"person", years:"b. 1957", role:"Teaches the next generation",
+     via:"Found Graham as a Wharton student, and Buffett through the letters.",
+     fork:"Compressed Graham (cheap) and Buffett (good business) into one ranked screen: the Magic Formula (2005).",
+     fact:"Founded Gotham Capital in 1985, has taught at Columbia since 1996, and co-founded Value Investors Club in 2000.", src:W("Joel_Greenblatt")},
+
+    {id:"letters", label:"Letters", name:"Berkshire shareholder letters", g:3, a:-140, r:.75, k:"inst", years:"Free online since 1977", role:"The open repo",
+     via:"Written by Buffett every year.", fork:"Anyone could learn the method without meeting anyone. Most dashed lines on this map run through here.",
+     fact:"No paywall, no course fee. The single biggest reason the philosophy decentralized.", src:"https://www.berkshirehathaway.com/letters/letters.html"},
+    {id:"agm", label:"Annual meeting", name:"Berkshire annual meeting", g:3, a:-112, r:.75, k:"inst", years:"Omaha, every May", role:"In-person node",
+     via:"Buffett and Munger, then Abel.", fork:"Hours of unscripted Q&A for anyone who owns a single share.",
+     fact:"Around 40,000 people a year.", src:W("Berkshire_Hathaway")},
+    {id:"babyb", label:"Baby Berkshires", name:"Baby Berkshires", g:3, a:-84, r:.75, k:"inst", years:"Markel, Fairfax, Pershing…", role:"Copies of the structure",
+     via:"Gayner, Watsa, Ackman and others.", fork:"Holding companies built on the same frame: float or permanent capital, public stocks, owned businesses.",
+     fact:"The structure itself became a template, separate from any one investor.", src:W("Markel_Group")},
+    {id:"china", label:"China branch", name:"Chinese value investing", g:3, a:-40, r:.75, k:"inst", years:"Himalaya, Xueqiu", role:"Language fork",
+     via:"Li Lu's writing and fund, Duan Yongping's posts.", fork:"A Chinese-language branch of the network with its own texts and heroes.",
+     fact:"Duan answers investors' questions in public on the Xueqiu investing forum.", src:W("Li_Lu")},
+    {id:"lunch", label:"Charity lunch", name:"The charity lunch", g:3, a:-2, r:.75, k:"inst", years:"2000–2022", role:"Paid access to the source",
+     via:"Buffett, auctioned for GLIDE.", fork:"Sold direct time with the author. Winners on this map: Duan, Pabrai and Spier, Weschler.",
+     fact:"21 auctions raised about $53M; the last went for $19M in 2022.", src:W("Warren_Buffett#Philanthropy")},
+    {id:"clone", label:"Cloners", name:"Cloners", g:3, a:28, r:.75, k:"inst", years:"13F trackers", role:"Pabrai's idea, scaled",
+     via:"Pabrai and Spier.", fork:"Investors who track the masters' quarterly filings and copy the best ideas.",
+     fact:"Cloning turned the network into a broadcast: every big holder's 13F is a public signal.", src:W("Mohnish_Pabrai")},
+    {id:"deepvalue", label:"Net-net hunters", name:"Net-net hunters", g:3, a:95, r:.75, k:"inst", years:"Small caps", role:"The original strain",
+     via:"Schloss, Tweedy, Browne, Klarman.", fork:"Pure Graham: stocks trading below liquidation value, mostly in small and micro caps.",
+     fact:"The strategy still works best where big funds can't fit.", src:W("Net_current_asset_value_per_share")},
+    {id:"columbia", label:"Columbia", name:"Columbia's value program", g:3, a:135, r:.75, k:"inst", years:"Since 1928", role:"The classroom version",
+     via:"Graham, then Kahn, then Greenblatt and others.", fork:"The Heilbrunn Center for Graham & Dodd Investing keeps the original course running.",
+     fact:"Buffett went here because Graham taught here.", src:W("Columbia_Business_School")},
+    {id:"vic", label:"Value Investors Club", name:"Value Investors Club", g:3, a:168, r:.75, k:"inst", years:"Since 2000", role:"Peer-reviewed ideas",
+     via:"Co-founded by Greenblatt.", fork:"A members-only board where investors post full write-ups; you get in by writing a good one.",
+     fact:"A permissionless-ish idea market for analysts.", src:W("Joel_Greenblatt")},
+    {id:"magic", label:"Magic Formula", name:"Magic Formula screens", g:3, a:192, r:.75, k:"inst", years:"Since 2005", role:"The quant fork",
+     via:"Greenblatt's book.", fork:"Anyone with a stock screener can run a mechanical version of the idea.",
+     fact:"The furthest the philosophy has drifted from needing a mentor.", src:W("Magic_formula_investing")}
+  ];
+
+  const EDGES = [
+    ["graham","buffett","person"],["graham","schloss","person"],["graham","kahn","person"],["graham","ruane","person"],["graham","knapp","person"],
+    ["buffett","munger","partner"],["fisher","buffett","merge"],["fisher","munger","merge"],
+    ["buffett","combs","person"],["buffett","weschler","person"],["buffett","abel","person"],["buffett","simpson","person"],
+    ["buffett","ackman","text"],["buffett","gayner","text"],["buffett","watsa","text"],["buffett","sleep","text"],
+    ["munger","lilu","person"],["buffett","duan","text"],["buffett","pabrai","text"],["munger","pabrai","text"],
+    ["pabrai","spier","person"],["buffett","spier","text"],
+    ["graham","klarman","text"],["graham","greenblatt","text"],["buffett","greenblatt","text"],
+    ["buffett","letters","inst"],["buffett","agm","inst"],["munger","agm","inst"],
+    ["buffett","lunch","inst"],["duan","lunch","inst"],["pabrai","lunch","inst"],["spier","lunch","inst"],["weschler","lunch","inst"],
+    ["gayner","babyb","inst"],["watsa","babyb","inst"],["ackman","babyb","inst"],
+    ["lilu","china","inst"],["duan","china","inst"],
+    ["pabrai","clone","inst"],["spier","clone","inst"],
+    ["schloss","deepvalue","inst"],["knapp","deepvalue","inst"],["klarman","deepvalue","inst"],
+    ["graham","columbia","inst"],["kahn","columbia","inst"],["greenblatt","columbia","inst"],
+    ["greenblatt","vic","inst"],["greenblatt","magic","inst"]
+  ];
+
+  const byId = Object.fromEntries(NODES.map(n => [n.id, n]));
+  const parents = {}, children = {};
+  NODES.forEach(n => { parents[n.id] = []; children[n.id] = []; });
+  EDGES.forEach(([f,t,ty]) => { parents[t].push({n:byId[f], ty}); children[f].push({n:byId[t], ty}); });
+
+  // Seeded RNG so the swarm is stable across resizes
+  let seed = 19300830;
+  const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v); };
+
+  const WEIGHTS = {letters:25, agm:9, babyb:7, china:13, lunch:3, clone:10, deepvalue:8, columbia:8, vic:5, magic:6, sleep:3, ruane:2, ackman:1};
+  const total = Object.values(WEIGHTS).reduce((a,b) => a+b, 0);
+  const SWARM = [];
+  const particlesOf = {};
+  NODES.forEach(n => particlesOf[n.id] = []);
+  Object.entries(WEIGHTS).forEach(([id, w]) => {
+    const count = Math.round(1000 * w / total);
+    const p = byId[id];
+    const spread = p.g === 3 ? 15 : 9;
+    for (let i = 0; i < count && SWARM.length < 1000; i++) {
+      const a = p.a + gauss() * spread;
+      const r = Math.min(.985, .81 + Math.pow(rnd(), .8) * .18);
+      const s = {parent:p, a, r, size: .7 + rnd()*1.1, flash:0};
+      SWARM.push(s); particlesOf[id].push(s);
+    }
+  });
+  while (SWARM.length < 1000) { const p = byId.letters; const s = {parent:p, a:p.a + gauss()*15, r:.8 + rnd()*.18, size:1, flash:0}; SWARM.push(s); particlesOf.letters.push(s); }
+
+  const ancestors = (id, set = new Set()) => { parents[id].forEach(({n}) => { if (!set.has(n.id)) { set.add(n.id); ancestors(n.id, set); } }); return set; };
+  const descendants = (id, set = new Set()) => { children[id].forEach(({n}) => { if (!set.has(n.id)) { set.add(n.id); descendants(n.id, set); } }); return set; };
+
+  // DOM nodes
+  const graph = document.getElementById("graph");
+  const nodesEl = document.getElementById("nodes");
+  const btns = {};
+  NODES.forEach(n => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.id = "node-" + n.id;
+    b.className = `node g${n.g} k-${n.k}${n.star ? " star" : ""}`;
+    const rad = n.a * Math.PI / 180;
+    b.style.left = (50 + Math.cos(rad) * n.r * 47) + "%";
+    b.style.top = (50 + Math.sin(rad) * n.r * 47) + "%";
+    b.setAttribute("aria-label", n.name);
+    b.innerHTML = `<span class="dot"></span><span class="lbl">${n.label}</span>`;
+    b.addEventListener("click", () => select(n.id));
+    b.addEventListener("mouseenter", () => setHighlight(n.id));
+    b.addEventListener("mouseleave", () => setHighlight(selected));
+    b.addEventListener("focus", () => setHighlight(n.id));
+    b.addEventListener("blur", () => setHighlight(selected));
+    nodesEl.appendChild(b);
+    btns[n.id] = b;
+  });
+
+  // Panel
+  const $ = (id) => document.getElementById(id);
+  let selected = "buffett";
+  let hl = null; // {id, set}
+
+  function select(id) {
+    selected = id;
+    const n = byId[id];
+    $("p-gen").textContent = GEN[n.g];
+    $("p-name").textContent = n.name;
+    $("p-role").textContent = n.role;
+    $("p-years").textContent = n.years;
+    $("p-via").textContent = n.via;
+    $("p-fork").textContent = n.fork;
+    $("p-fact").textContent = n.fact;
+    $("p-src").href = n.src;
+    const d = descendants(id);
+    let dots = particlesOf[id].length;
+    d.forEach(x => dots += particlesOf[x].length);
+    $("p-named").textContent = d.size;
+    $("p-dots").textContent = dots.toLocaleString();
+    $("p-bar").style.width = (dots / 10) + "%";
+    Object.entries(btns).forEach(([k, b]) => { b.classList.toggle("sel", k === id); b.setAttribute("aria-pressed", k === id ? "true" : "false"); });
+    setHighlight(id);
+  }
+
+  function setHighlight(id) {
+    if (hl && hl.id === id) return;
+    const set = new Set([id, ...ancestors(id), ...descendants(id)]);
+    hl = {id, set};
+    Object.entries(btns).forEach(([k, b]) => b.classList.toggle("dim", !set.has(k)));
+    drawStatic();
+    if (w && reduce.matches) still();
+  }
+
+  // Canvas
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+  const layer = document.createElement("canvas");
+  const lctx = layer.getContext("2d");
+  let w = 0, dpr = 1, R = 0, cx = 0, cy = 0;
+  let C = {};
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function readColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const g = (v) => cs.getPropertyValue(v).trim();
+    C = {ink:g("--ink"), soft:g("--ink-soft"), rule:g("--rule"), copper:g("--copper"), paper:g("--paper"), mono:g("--f-mono")};
+  }
+  const xy = (a, r) => { const rad = a * Math.PI / 180; return [cx + Math.cos(rad) * r * R, cy + Math.sin(rad) * r * R]; };
+
+  function layout() {
+    w = graph.clientWidth;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    [cv, layer].forEach(c => { c.width = Math.round(w * dpr); c.height = Math.round(w * dpr); });
+    R = w * .47; cx = w / 2; cy = w / 2;
+    NODES.forEach(n => { [n.x, n.y] = xy(n.a, n.r); });
+    SWARM.forEach(s => { [s.x, s.y] = xy(s.a, s.r); });
+    drawStatic();
+  }
+
+  function drawStatic() {
+    if (!w) return;
+    const c = lctx;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, w);
+    const set = hl ? hl.set : null;
+
+    // Generation rings
+    c.lineWidth = 1;
+    c.strokeStyle = C.rule;
+    c.setLineDash([2, 5]);
+    [.27, .53, .75, .99].forEach(r => { c.beginPath(); c.arc(cx, cy, r * R, 0, Math.PI * 2); c.stroke(); });
+    c.setLineDash([]);
+    const fs = w < 500 ? 8.5 : 10;
+    c.font = `500 ${fs}px ${C.mono}`;
+    c.textAlign = "center"; c.textBaseline = "middle";
+    [["GEN 1", .27], ["GEN 2", .53], ["GEN 3", .75], ["THE SWARM", .99]].forEach(([t, r]) => {
+      const [x, y] = xy(62, r);
+      const tw = c.measureText(t).width + 8;
+      c.fillStyle = C.paper; c.fillRect(x - tw/2, y - fs*0.75, tw, fs*1.5);
+      c.fillStyle = C.soft; c.fillText(t, x, y);
+    });
+
+    // Swarm threads and dots
+    const lit = (s) => set && set.has(s.parent.id);
+    c.lineWidth = .5;
+    c.globalAlpha = set ? .05 : .08;
+    c.strokeStyle = C.ink;
+    c.beginPath();
+    SWARM.forEach(s => { if (!lit(s)) { c.moveTo(s.parent.x, s.parent.y); c.lineTo(s.x, s.y); } });
+    c.stroke();
+    c.globalAlpha = .22; c.strokeStyle = C.copper;
+    c.beginPath();
+    SWARM.forEach(s => { if (lit(s)) { c.moveTo(s.parent.x, s.parent.y); c.lineTo(s.x, s.y); } });
+    c.stroke();
+    SWARM.forEach(s => {
+      c.globalAlpha = lit(s) ? .95 : (set ? .3 : .6);
+      c.fillStyle = lit(s) ? C.copper : C.soft;
+      c.beginPath(); c.arc(s.x, s.y, s.size, 0, Math.PI * 2); c.fill();
+    });
+    c.globalAlpha = 1;
+
+    // Lineage edges: dim first, lit on top
+    const ordered = EDGES.slice().sort((a, b) => onPath(a) - onPath(b));
+    ordered.forEach(e => drawEdge(c, e, onPath(e)));
+  }
+  function onPath([f, t]) { return hl && hl.set.has(f) && hl.set.has(t) ? 1 : 0; }
+
+  function drawEdge(c, [f, t, ty], on) {
+    const a = byId[f], b = byId[t];
+    const col = on ? C.copper : C.ink;
+    c.strokeStyle = col;
+    c.globalAlpha = on ? 1 : (hl ? .16 : .45);
+    c.lineWidth = on ? 1.6 : 1;
+    c.setLineDash(ty === "text" ? [5, 4] : ty === "merge" ? [2, 4] : []);
+    if (ty === "inst") { c.lineWidth = on ? 1.2 : .8; }
+    // gentle curve bowing away from the center
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const dx = mx - cx, dy = my - cy, d = Math.hypot(dx, dy) || 1;
+    const bow = Math.hypot(b.x - a.x, b.y - a.y) * .08;
+    const qx = mx + dx / d * bow, qy = my + dy / d * bow;
+    if (ty === "partner") {
+      const nx = -(b.y - a.y), ny = b.x - a.x, nl = Math.hypot(nx, ny) || 1;
+      [-1.6, 1.6].forEach(o => { c.beginPath(); c.moveTo(a.x + nx/nl*o, a.y + ny/nl*o); c.quadraticCurveTo(qx + nx/nl*o, qy + ny/nl*o, b.x + nx/nl*o, b.y + ny/nl*o); c.stroke(); });
+    } else {
+      c.beginPath(); c.moveTo(a.x, a.y); c.quadraticCurveTo(qx, qy, b.x, b.y); c.stroke();
+    }
+    c.setLineDash([]);
+    c.globalAlpha = 1;
+  }
+
+  // Guilloche rosette at the genesis node
+  function rosette(c, rot) {
+    const base = R * .075;
+    c.lineWidth = .6;
+    c.strokeStyle = C.ink;
+    for (let j = 0; j < 7; j++) {
+      c.globalAlpha = .5 - j * .04;
+      c.beginPath();
+      for (let i = 0; i <= 360; i++) {
+        const t = i / 360 * Math.PI * 2;
+        const rr = base * (1 + .2 * Math.sin(9 * t + j * .9 + rot) * Math.cos(3 * t - rot * .5)) * (1 - j * .045);
+        const x = cx + Math.cos(t) * rr, y = cy + Math.sin(t) * rr;
+        i ? c.lineTo(x, y) : c.moveTo(x, y);
+      }
+      c.stroke();
+    }
+    c.globalAlpha = .9; c.strokeStyle = C.copper; c.lineWidth = 1;
+    c.beginPath(); c.arc(cx, cy, base * .38, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = C.copper; c.beginPath(); c.arc(cx, cy, 2.6, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = 1;
+  }
+
+  // Pulses: an idea leaves Graham and travels down the lineage to one dot in the swarm
+  const pulses = [];
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  function route() {
+    let up = [];
+    let start = byId.graham;
+    if (selected && hl && Math.random() < .7) {
+      start = byId[hl.id];
+      let cur = start;
+      while (cur.id !== "graham") {
+        const ps = parents[cur.id].filter(p => p.ty !== "merge");
+        if (!ps.length) break;
+        cur = pick(ps).n; up.unshift(cur);
+      }
+    }
+    const path = [...up, start];
+    let cur = start;
+    for (let guard = 0; guard < 8; guard++) {
+      const kids = children[cur.id].map(k => k.n);
+      const own = particlesOf[cur.id];
+      const options = kids.length + (own.length ? 2 : 0);
+      if (!options) break;
+      const r = Math.random() * options;
+      if (r >= kids.length) { path.push(pick(own)); return path; }
+      cur = kids[Math.floor(r)]; path.push(cur);
+    }
+    return path;
+  }
+  function spawn() {
+    const path = route();
+    if (path.length < 2) return;
+    const pts = path.map(p => [p.x, p.y]);
+    const lens = []; let L = 0;
+    for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]); lens.push(l); L += l; }
+    pulses.push({pts, lens, L, s:0, end:path[path.length - 1]});
+  }
+  function at(p, s) {
+    s = Math.max(0, Math.min(p.L, s));
+    for (let i = 0; i < p.lens.length; i++) {
+      if (s <= p.lens[i] || i === p.lens.length - 1) {
+        const k = p.lens[i] ? s / p.lens[i] : 0;
+        const [x0, y0] = p.pts[i], [x1, y1] = p.pts[i+1];
+        return [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k];
+      }
+      s -= p.lens[i];
+    }
+    return p.pts[p.pts.length - 1];
+  }
+
+  const flashing = new Set();
+  let last = 0, rot = 0, acc = 0;
+  function frame(ts) {
+    const dt = Math.min(.05, (ts - (last || ts)) / 1000); last = ts;
+    rot += dt * .25;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(layer, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    rosette(ctx, rot);
+
+    acc += dt;
+    if (acc > .09 && pulses.length < 40) { acc = 0; spawn(); }
+    const speed = R * .38;
+    for (let i = pulses.length - 1; i >= 0; i--) {
+      const p = pulses[i];
+      p.s += speed * dt;
+      ctx.fillStyle = C.copper;
+      for (let k = 6; k >= 0; k--) {
+        const [x, y] = at(p, p.s - k * 5);
+        ctx.globalAlpha = (1 - k / 7) * .8;
+        ctx.beginPath(); ctx.arc(x, y, k ? 1.4 : 2.3, 0, Math.PI * 2); ctx.fill();
+      }
+      const [hx, hy] = at(p, p.s);
+      ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(hx, hy, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      if (p.s >= p.L) { if (p.end.size) { p.end.flash = 1; flashing.add(p.end); } pulses.splice(i, 1); }
+    }
+    flashing.forEach(s => {
+      ctx.globalAlpha = s.flash * .9; ctx.fillStyle = C.copper;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.size + 3 * s.flash, 0, Math.PI * 2); ctx.fill();
+      s.flash -= dt * 1.4; if (s.flash <= 0) { s.flash = 0; flashing.delete(s); }
+    });
+    ctx.globalAlpha = 1;
+    if (!reduce.matches) requestAnimationFrame(frame);
+  }
+  function still() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(layer, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    rosette(ctx, .6);
+  }
+
+  const redrawAll = () => { readColors(); layout(); if (reduce.matches) still(); };
+  readColors();
+  select("buffett");
+  layout();
+  new ResizeObserver(() => { layout(); if (reduce.matches) still(); }).observe(graph);
+  new MutationObserver(redrawAll).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme","class","style"]});
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redrawAll);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(redrawAll);
+  if (reduce.matches) { still(); } else { requestAnimationFrame(frame); }
+  reduce.addEventListener("change", () => { if (!reduce.matches) { last = 0; requestAnimationFrame(frame); } else still(); });
+})();
+</script>
+
+</body>
+</html>
